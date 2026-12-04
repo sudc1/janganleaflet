@@ -307,7 +307,11 @@ const feeTxt = f => typeof f === 'number' ? f.toLocaleString('ko-KR') + '원' : 
 const norm = s => String(s).replace(/\s+/g,'').toLowerCase();
 const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
-DATA.forEach(c => { c._d = parseDays(c.day); c._s = startMin(c.time); c._f = feeNum(c.fee); c._k = norm(c.name + c.teacher + c.cat); });
+DATA.forEach(c => { c._d = parseDays(c.day); c._s = startMin(c.time); c._f = feeNum(c.fee); c._k = [c.name, c.teacher, c.cat].map(norm).join('|'); });   // '|'로 구분해 강사명·분야명이 이어 붙어 엉뚱하게 맞는 것을 막음
+
+// '일본어'로 검색하면 '일본'이 들어간 강좌(예: 함께봐요! 일본 드라마)도 함께 찾음
+const alt = q => q.includes('일본어') ? q.replace('일본어', '일본') : '';
+const hit = (c, q) => !q || c._k.includes(q) || (alt(q) !== '' && c._k.includes(alt(q)));
 
 const band = c => c._s < 720 ? 'am' : c._s < 1080 ? 'pm' : 'ev';
 function tgtOk(c, t){
@@ -338,7 +342,7 @@ chips($('cTgt'), TGTS, v => st.tgt === v, v => { st.tgt = v; });
 function filtered(){
   const q = norm(st.q);
   const r = DATA.filter(c =>
-    (!q || c._k.includes(q)) &&
+    hit(c, q) &&
     (st.cat === '전체' || c.cat === st.cat) &&
     (!st.days.size || c._d.some(d => st.days.has(d))) &&
     (st.time === 'all' || band(c) === st.time) &&
